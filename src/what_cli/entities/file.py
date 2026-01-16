@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Self, override
 
 import magic
-from ascii_magic import AsciiArt
+from climage import convert
 from mutagen import File as MutagenFile
 from mutagen.flac import FLAC
 from mutagen.mp3 import MP3
@@ -217,15 +217,12 @@ class ImageFile(RegularFile):
         image_info.add(LabelField("Resolution", self.resolution))
         yield image_info
 
-    def get_art(self, cols) -> AsciiArt:
-        art = AsciiArt.from_image(self.path)
-        ascii_art = art.to_ascii(columns=cols)
-        grid = Table.grid()
-        [grid.add_column() for _ in range(cols)]
-        for row in ascii_art.splitlines():
-            row = Text.from_ansi(row)
-            grid.add_row(*row)
-        return grid
+    def get_art(self, cols):
+        # Convert image to ANSI art with climage
+        ascii_art = convert(str(self.path), is_unicode=True, width=cols)
+        # Convert ANSI escape codes to Rich Text
+        text = Text.from_ansi(ascii_art)
+        return text
 
     @override
     def get_preview(self, max_height: int, max_width: int = 80):
